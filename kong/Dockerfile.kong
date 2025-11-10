@@ -1,0 +1,21 @@
+FROM kong:3.4
+
+# Install curl
+USER root
+RUN apt-get update && apt-get install -y curl && apt-get clean && rm -rf /var/lib/apt/lists/*
+
+# Copy file for initial for service,routes,plugins creation
+COPY ./plugins/init-kong.sh /usr/local/share/lua/5.1/kong/plugins/init-kong.sh
+
+# Copy the custom plugin
+COPY ./plugins/jwt-auth-validator /usr/local/share/lua/5.1/kong/plugins/jwt-auth-validator
+
+# Make the init script executable (still as root)
+RUN chmod +x /usr/local/share/lua/5.1/kong/plugins/init-kong.sh
+
+# Add health check
+HEALTHCHECK --interval=10s --timeout=10s --retries=10 --start-period=20s \
+    CMD curl -f http://localhost:8001/status || exit 1
+
+# Switch back to kong user for security
+USER kong

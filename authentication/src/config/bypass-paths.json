@@ -1,0 +1,19 @@
+{
+  "bypassPaths": [
+    {
+      "path": "/auth-service/auth/login",
+      "method": "POST",
+      "description": "User login endpoint"
+    },
+    {
+      "path": "/auth-service/auth/refresh",
+      "method": "POST",
+      "description": "Refresh token endpoint"
+    },
+    {
+      "path": "/auth-service/auth/health",
+      "method": "GET",
+      "description": "Health check endpoint"
+    }
+  ]
+}

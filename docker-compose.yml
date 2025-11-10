@@ -1,0 +1,447 @@
+networks:
+  # External facing network (DMZ)
+  kong-external:
+    driver: bridge
+  # Internal service network
+  kong-internal:
+    driver: bridge
+  #  internal: true # This makes the network inaccessible from outside Docker
+
+volumes:
+  kong-data:
+  postgres-data:
+  shared-db-dev-data:
+  shared-db-sit-data:
+  shared-db-uat-data:
+  shared-db-data:
+
+services:
+  # === DEV Environment ===
+  # Shared database for authentication - DEV
+  shared-database-dev:
+    image: postgres:14-alpine
+    container_name: shared-database-dev
+    restart: always
+    environment:
+      POSTGRES_USER: appuser
+      POSTGRES_PASSWORD: apppassword
+      POSTGRES_DB: usersdb
+    volumes:
+      - shared-db-dev-data:/var/lib/postgresql/data
+      - ./database/init-scripts:/docker-entrypoint-initdb.d
+    ports:
+      - "5433:5432"
+    networks:
+      - kong-internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U appuser -d usersdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  qc-service-dev:
+    image: qc-service:dev
+    build:
+      context: ./qc-service
+      dockerfile: Dockerfile
+    container_name: qc-service-dev
+    networks:
+      - kong-internal
+    restart: always
+    environment:
+      - DB_HOST=shared-database-dev
+      - DB_PORT=5432
+      - DB_USER=appuser
+      - DB_PASSWORD=apppassword
+      - DB_NAME=usersdb
+      - NODE_ENV=dev
+    depends_on:
+      shared-database-dev:
+        condition: service_healthy
+
+  auth-service-dev:
+    image: auth-service:dev
+    build:
+      context: ./authentication
+      dockerfile: Dockerfile
+    container_name: auth-service-dev
+    networks:
+      - kong-internal
+    restart: always
+    environment:
+      - DB_HOST=shared-database-dev
+      - DB_PORT=5432
+      - DB_USER=appuser
+      - DB_PASSWORD=apppassword
+      - DB_NAME=usersdb
+      - NODE_ENV=dev
+    depends_on:
+      shared-database-dev:
+        condition: service_healthy
+
+  rice-formula-service-dev:
+    image: rice-formula-service:dev
+    build:
+      context: ./rice-formula-service
+      dockerfile: Dockerfile
+    container_name: rice-formula-service-dev
+    networks:
+      - kong-internal
+    restart: always
+    environment:
+      - DB_HOST=shared-database-dev
+      - DB_PORT=5432
+      - DB_USER=appuser
+      - DB_PASSWORD=apppassword
+      - DB_NAME=usersdb
+      - NODE_ENV=dev
+    depends_on:
+      shared-database-dev:
+        condition: service_healthy
+
+  # === SIT Environment ===
+  shared-database-sit:
+    image: postgres:14-alpine
+    container_name: shared-database-sit
+    restart: always
+    environment:
+      POSTGRES_USER: appuser
+      POSTGRES_PASSWORD: apppassword
+      POSTGRES_DB: usersdb
+    volumes:
+      - shared-db-sit-data:/var/lib/postgresql/data
+      - ./database/init-scripts:/docker-entrypoint-initdb.d
+    ports:
+      - "5434:5432"
+    networks:
+      - kong-internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U appuser -d usersdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  qc-service-sit:
+    image: qc-service:sit
+    build:
+      context: ./qc-service
+      dockerfile: Dockerfile
+    container_name: qc-service-sit
+    networks:
+      - kong-internal
+    restart: always
+    environment:
+      - DB_HOST=shared-database-sit
+      - DB_PORT=5432
+      - DB_USER=appuser
+      - DB_PASSWORD=apppassword
+      - DB_NAME=usersdb
+      - NODE_ENV=sit
+    depends_on:
+      shared-database-sit:
+        condition: service_healthy
+
+  auth-service-sit:
+    image: auth-service:sit
+    build:
+      context: ./authentication
+      dockerfile: Dockerfile
+    container_name: auth-service-sit
+    networks:
+      - kong-internal
+    restart: always
+    environment:
+      - DB_HOST=shared-database-sit
+      - DB_PORT=5432
+      - DB_USER=appuser
+      - DB_PASSWORD=apppassword
+      - DB_NAME=usersdb
+      - NODE_ENV=sit
+    depends_on:
+      shared-database-sit:
+        condition: service_healthy
+
+  rice-formula-service-sit:
+    image: rice-formula-service:sit
+    build:
+      context: ./rice-formula-service
+      dockerfile: Dockerfile
+    container_name: rice-formula-service-sit
+    networks:
+      - kong-internal
+    restart: always
+    environment:
+      - DB_HOST=shared-database-sit
+      - DB_PORT=5432
+      - DB_USER=appuser
+      - DB_PASSWORD=apppassword
+      - DB_NAME=usersdb
+      - NODE_ENV=sit
+    depends_on:
+      shared-database-sit:
+        condition: service_healthy
+
+  # === UAT Environment ===
+  shared-database-uat:
+    image: postgres:14-alpine
+    container_name: shared-database-uat
+    restart: always
+    environment:
+      POSTGRES_USER: appuser
+      POSTGRES_PASSWORD: apppassword
+      POSTGRES_DB: usersdb
+    volumes:
+      - shared-db-uat-data:/var/lib/postgresql/data
+      - ./database/init-scripts:/docker-entrypoint-initdb.d
+    ports:
+      - "5435:5432"
+    networks:
+      - kong-internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U appuser -d usersdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  qc-service-uat:
+    image: qc-service:uat
+    build:
+      context: ./qc-service
+      dockerfile: Dockerfile
+    container_name: qc-service-uat
+    networks:
+      - kong-internal
+    restart: always
+    environment:
+      - DB_HOST=shared-database-uat
+      - DB_PORT=5432
+      - DB_USER=appuser
+      - DB_PASSWORD=apppassword
+      - DB_NAME=usersdb
+      - NODE_ENV=uat
+    depends_on:
+      shared-database-uat:
+        condition: service_healthy
+
+  auth-service-uat:
+    image: auth-service:uat
+    build:
+      context: ./authentication
+      dockerfile: Dockerfile
+    container_name: auth-service-uat
+    networks:
+      - kong-internal
+    restart: always
+    environment:
+      - DB_HOST=shared-database-uat
+      - DB_PORT=5432
+      - DB_USER=appuser
+      - DB_PASSWORD=apppassword
+      - DB_NAME=usersdb
+      - NODE_ENV=uat
+    depends_on:
+      shared-database-uat:
+        condition: service_healthy
+
+  rice-formula-service-uat:
+    image: rice-formula-service:uat
+    build:
+      context: ./rice-formula-service
+      dockerfile: Dockerfile
+    container_name: rice-formula-service-uat
+    networks:
+      - kong-internal
+    restart: always
+    environment:
+      - DB_HOST=shared-database-uat
+      - DB_PORT=5432
+      - DB_USER=appuser
+      - DB_PASSWORD=apppassword
+      - DB_NAME=usersdb
+      - NODE_ENV=uat
+    depends_on:
+      shared-database-uat:
+        condition: service_healthy
+
+  # === Legacy services (keeping as dev for backward compatibility) ===
+  shared-database:
+    image: postgres:14-alpine
+    container_name: shared-database
+    restart: always
+    environment:
+      POSTGRES_USER: appuser
+      POSTGRES_PASSWORD: apppassword
+      POSTGRES_DB: usersdb
+    volumes:
+      - shared-db-data:/var/lib/postgresql/data
+      - ./database/init-scripts:/docker-entrypoint-initdb.d
+    ports:
+      - "5436:5432" # เปลี่ยน port ไม่ให้ซ้ำกับ dev
+    networks:
+      - kong-internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U appuser -d usersdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  qc-service:
+    image: qc-service
+    build:
+      context: ./qc-service
+      dockerfile: Dockerfile
+    container_name: qc-service
+    networks:
+      - kong-internal
+    restart: always
+    environment:
+      - DB_HOST=shared-database
+      - DB_PORT=5432
+      - DB_USER=appuser
+      - DB_PASSWORD=apppassword
+      - DB_NAME=usersdb
+      - NODE_ENV=prd
+    depends_on:
+      shared-database:
+        condition: service_healthy
+
+  auth-service:
+    image: auth-service
+    build:
+      context: ./authentication
+      dockerfile: Dockerfile
+    container_name: auth-service
+    networks:
+      - kong-internal
+    restart: always
+    environment:
+      - DB_HOST=shared-database
+      - DB_PORT=5432
+      - DB_USER=appuser
+      - DB_PASSWORD=apppassword
+      - DB_NAME=usersdb
+      - NODE_ENV=prd
+    depends_on:
+      shared-database:
+        condition: service_healthy
+
+  rice-formula-service:
+    image: rice-formula-service
+    build:
+      context: ./rice-formula-service
+      dockerfile: Dockerfile
+    container_name: rice-formula-service
+    networks:
+      - kong-internal
+    restart: always
+    environment:
+      - DB_HOST=shared-database
+      - DB_PORT=5432
+      - DB_USER=appuser
+      - DB_PASSWORD=apppassword
+      - DB_NAME=usersdb
+      - NODE_ENV=prd
+    depends_on:
+      shared-database:
+        condition: service_healthy
+
+  # PostgreSQL for Kong
+  kong-database:
+    image: postgres:13
+    container_name: kong-database
+    restart: always
+    environment:
+      POSTGRES_USER: kong
+      POSTGRES_DB: kong
+      POSTGRES_PASSWORD: kong
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    networks:
+      - kong-internal
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "kong"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # Kong database migration preparation
+  kong-migration:
+    image: kong:3.4
+    container_name: kong-migration
+    depends_on:
+      kong-database:
+        condition: service_healthy
+    environment:
+      KONG_DATABASE: postgres
+      KONG_PG_HOST: kong-database
+      KONG_PG_DATABASE: kong
+      KONG_PG_USER: kong
+      KONG_PG_PASSWORD: kong
+    command: kong migrations bootstrap
+    restart: on-failure
+    networks:
+      - kong-internal
+
+  # Kong Gateway - Connected to both networks
+  kong:
+    build:
+      context: ./kong
+      dockerfile: Dockerfile.kong
+    container_name: kong
+    restart: always
+    depends_on:
+      kong-database:
+        condition: service_healthy
+      kong-migration:
+        condition: service_completed_successfully
+      auth-service-dev:
+        condition: service_started
+      auth-service-sit:
+        condition: service_started
+      auth-service-uat:
+        condition: service_started
+      auth-service:
+        condition: service_started
+    environment:
+      KONG_DATABASE: postgres
+      KONG_PG_HOST: kong-database
+      KONG_PG_DATABASE: kong
+      KONG_PG_USER: kong
+      KONG_PG_PASSWORD: kong
+      KONG_PROXY_ACCESS_LOG: /dev/stdout
+      KONG_ADMIN_ACCESS_LOG: /dev/stdout
+      KONG_PROXY_ERROR_LOG: /dev/stderr
+      KONG_ADMIN_ERROR_LOG: /dev/stderr
+      KONG_ADMIN_LISTEN: 0.0.0.0:8001
+      KONG_ADMIN_GUI_URL: http://localhost:8002
+      KONG_ADMIN_GUI_LISTEN: 0.0.0.0:8002
+      KONG_PROXY_LISTEN: 0.0.0.0:8000, 0.0.0.0:8443 ssl
+      KONG_PLUGINS: bundled,jwt-auth-validator
+      KONG_LOG_LEVEL: debug
+    ports:
+      - "8000:8000" # Kong proxy
+      - "8001:8001" # Kong Admin API
+      - "8002:8002" # Kong Manager (GUI)
+      - "8443:8443" # Kong proxy SSL
+      - "8444:8444" # Kong Admin API SSL
+    networks:
+      - kong-external
+      - kong-internal
+
+  # Kong initialization service
+  kong-init:
+    build:
+      context: ./kong
+      dockerfile: Dockerfile.kong
+    container_name: kong-init
+    depends_on:
+      kong:
+        condition: service_healthy
+    environment:
+      KONG_ADMIN_URL: http://kong:8001
+    command: ["/usr/local/share/lua/5.1/kong/plugins/init-kong.sh"]
+    networks:
+      - kong-internal
+    restart: "no"
