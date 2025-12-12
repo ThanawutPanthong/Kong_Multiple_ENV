@@ -14,6 +14,7 @@ volumes:
   shared-db-sit-data:
   shared-db-uat-data:
   shared-db-data:
+  redis-data:
 
 services:
   # === DEV Environment ===
@@ -445,3 +446,21 @@ services:
     networks:
       - kong-internal
     restart: "no"
+
+  # เพิ่ม Redis service
+  redis:
+    image: redis:7-alpine # ใช้ Redis version 7, alpine = image เล็ก
+    container_name: redis # ชื่อ container
+    restart: always # restart อัตโนมัติถ้า crash
+    ports:
+      - "6379:6379" # port ของ Redis
+    networks:
+      - kong-internal # ใช้ network เดียวกับ services อื่น
+    volumes:
+      - redis-data:/data # เก็บข้อมูลไว้ใน volume (ไม่หายตอน restart)
+    command: redis-server --appendonly yes # เปิด persistence mode
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"] # ตรวจสุขภาพ Redis
+      interval: 10s
+      timeout: 3s
+      retries: 3
